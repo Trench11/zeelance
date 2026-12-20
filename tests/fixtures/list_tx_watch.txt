@@ -1,0 +1,11 @@
+Transactions:
+209436330dfd5cbb897bc662de4aa661528555b1012e40b5b79bc751d91691fe
+     Mined: 4755014 (2026-12-17 9:04:23.0 +00:00:00)
+    Amount:   0.00100000 TAZ
+  Fee paid:   0.00002000 TAZ
+  Sent 0 notes, received 1 notes, 1 memos
+  Output 1 (Ironwood)
+    Value:   0.00100000 TAZ
+    Received by account: 20a1f875-9420-43d3-b617-81e252c46a0a (shop-view)
+    To: utest1lha70973k0d2hx7cg65mnk7uvd7vr05a7508wgku9rzvwxs8xkchnz0kg48zft7vsa506r8qe3mr398ammx3uw2ckcnwxqpjsym52ly0
+    Memo: Memo::Text("INV-1")

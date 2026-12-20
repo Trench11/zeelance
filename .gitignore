@@ -1,0 +1,17 @@
+# Сторонние инструменты (собираются локально)
+tools/
+
+# Кошельки, ключи и секреты: никогда не коммитить
+wallets/
+*.age
+.env
+*.sqlite
+*.sqlite-*
+
+# Сборка
+target/
+node_modules/
+__pycache__/
+.venv/
+data/
+.pytest_cache/
