@@ -30,7 +30,7 @@ Code was written with significant help from an AI assistant (Claude) — see [Ex
 
 1. `/connect <UFVK>` — the freelancer connects their wallet with a **viewing key** (exported from any Zcash wallet). The bot deletes that message from the chat and creates a *view-only* wallet.
 2. `/invoice 15000 Logo for a cafe` — the bot fetches the ZEC/KZT rate, locks the ZEC amount, derives a **fresh shielded address for this invoice** and builds a ZIP-321 link with the invoice number in the encrypted memo. It sends a card with a QR code.
-3. The freelancer forwards the card to the client, who pays from any Zcash wallet. The bot also gives a **client link** (`t.me/zlance_kz_bot?start=pay_<random token>`): the client opens the invoice in the bot in their own language and gets a ✅ **receipt** (or a “top up X ZEC” note) when the payment lands. The client sees only this invoice.
+3. The freelancer forwards the card to the client, who pays from any Zcash wallet. The bot also gives a **client link** (`t.me/zeelance_bot?start=pay_<random token>`): the client opens the invoice in the bot in their own language and gets a ✅ **receipt** (or a “top up X ZEC” note) when the payment lands. The client sees only this invoice.
 4. The watcher syncs every ~20 s. When a payment reaches the invoice's address it reports:
    - ✅ **paid** once the payment is in a block (with block height and txid; ⏳ “seen” first if the wallet reports it unmined),
    - ⚠️ **partially paid** (how much is missing; top-ups to the same address are counted),
