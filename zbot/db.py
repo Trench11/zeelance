@@ -65,6 +65,11 @@ class DB:
         self.conn = sqlite3.connect(str(path))
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(invoices)")}
+        for col, typ in (("client_token", "TEXT"), ("client_chat", "INTEGER")):
+            if col not in cols:  # миграция старой базы
+                self.conn.execute(f"ALTER TABLE invoices ADD COLUMN {col} {typ}")
+        self.conn.commit()
 
     # --- users -----------------------------------------------------------
     def user(self, tg_id: int) -> sqlite3.Row:
@@ -105,6 +110,20 @@ class DB:
 
     def invoice_by_number(self, tg_id: int, number: str) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM invoices WHERE tg_id = ? AND number = ?", (tg_id, number.upper())).fetchone()
+
+    def set_client_token(self, invoice_id: int, token: str) -> None:
+        self.conn.execute("UPDATE invoices SET client_token = ? WHERE id = ?", (token, invoice_id))
+        self.conn.commit()
+
+    def invoice_by_token(self, token: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM invoices WHERE client_token = ?", (token,)).fetchone()
+
+    def set_client_chat(self, invoice_id: int, chat_id: int) -> None:
+        self.conn.execute("UPDATE invoices SET client_chat = ? WHERE id = ?", (chat_id, invoice_id))
+        self.conn.commit()
+
+    def invoice(self, invoice_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
 
     def invoices(self, tg_id: int, limit: int = 20) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM invoices WHERE tg_id = ? ORDER BY id DESC LIMIT ?", (tg_id, limit)).fetchall()

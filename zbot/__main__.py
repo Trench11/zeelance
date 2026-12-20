@@ -17,16 +17,17 @@ from .zcash.devtool import Devtool
 
 log = logging.getLogger("zbot")
 
-COMMANDS = [
-    ("invoice", "Новый счёт / New invoice"),
-    ("invoices", "Мои счета / My invoices"),
-    ("report", "Доходы за месяц / Monthly income"),
-    ("connect", "Подключить кошелёк / Connect wallet"),
-    ("accountant", "Для бухгалтера / For accountant"),
-    ("privacy", "Кто что видит / Who sees what"),
-    ("lang", "Язык / Language"),
-    ("help", "Помощь / Help"),
-]
+COMMANDS = {  # команда: (ru, kk, en)
+    "invoice": ("Новый счёт", "Жаңа шот", "New invoice"),
+    "invoices": ("Мои счета", "Менің шоттарым", "My invoices"),
+    "report": ("Доходы за месяц", "Айлық табыс", "Monthly income"),
+    "tax": ("Черновик декларации", "Декларация жобасы", "Tax return draft"),
+    "connect": ("Подключить кошелёк", "Әмиянды қосу", "Connect wallet"),
+    "accountant": ("Для бухгалтера", "Бухгалтерге", "For your accountant"),
+    "privacy": ("Кто что видит", "Кім нені көреді", "Who sees what"),
+    "lang": ("Язык", "Тіл", "Language"),
+    "help": ("Помощь", "Көмек", "Help"),
+}
 
 
 async def main() -> None:
@@ -34,7 +35,9 @@ async def main() -> None:
     cfg = load_config()
     app = App(cfg, DB(cfg.db_path), Devtool(cfg.devtool_cmd, cfg.wallets_dir, cfg.lightwalletd), RateSource())
     bot = Bot(cfg.bot_token, default=DefaultBotProperties(parse_mode="HTML"))
-    await bot.set_my_commands([BotCommand(command=c, description=d) for c, d in COMMANDS])
+    for i, code in enumerate(("ru", "kk", None)):
+        await bot.set_my_commands([BotCommand(command=c, description=d[i if code else 2]) for c, d in COMMANDS.items()],
+                                  language_code=code)
     log.info("bot started, network=%s, server=%s", cfg.network, cfg.lightwalletd)
     watcher = asyncio.create_task(app.watch_forever(bot))
     try:

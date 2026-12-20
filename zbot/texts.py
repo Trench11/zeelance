@@ -1,4 +1,4 @@
-"""Тексты бота на русском и английском."""
+"""Тексты бота на русском, казахском и английском."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ T: dict[str, dict[str, str]] = {
             "3. Перешлите карточку заказчику — он оплатит из любого кошелька Zcash.\n"
             "4. Бот сам напишет «✅ Оплачено».\n"
             "5. Отчёт о доходах в ₸ за месяц: /report\n\n"
-            "⚠️ Прототип в тестовой сети Zcash (TAZ, без реальной ценности). /help — все команды. /lang — English"
+            "⚠️ Прототип в тестовой сети Zcash (TAZ, без реальной ценности). /help — все команды. /lang — қазақша / English"
         ),
         "en": (
             "👋 <b>Zlance</b> — private invoices and income records for freelancers, on Zcash.\n\n"
@@ -22,7 +22,7 @@ T: dict[str, dict[str, str]] = {
             "3. Forward the card to your client — they pay from any Zcash wallet.\n"
             "4. The bot tells you “✅ Paid”.\n"
             "5. Monthly income report in KZT: /report\n\n"
-            "⚠️ Prototype on Zcash testnet (TAZ, no real value). /help — all commands. /lang — русский"
+            "⚠️ Prototype on Zcash testnet (TAZ, no real value). /help — all commands. /lang — русский / қазақша"
         ),
     },
     "help": {
@@ -32,6 +32,7 @@ T: dict[str, dict[str, str]] = {
             "/invoice &lt;сумма ₸&gt; &lt;описание&gt; — новый счёт\n"
             "/invoices — последние счета и их статус\n"
             "/report [ГГГГ-ММ] — доходы за месяц (CSV для бухгалтера)\n"
+            "/tax [ГГГГ-H1|H2] — черновик налоговой декларации\n"
             "/accountant — как дать бухгалтеру проверить доходы\n"
             "/privacy — кто что видит\n"
             "/lang — язык"
@@ -42,6 +43,7 @@ T: dict[str, dict[str, str]] = {
             "/invoice &lt;amount KZT&gt; &lt;description&gt; — new invoice\n"
             "/invoices — recent invoices and their status\n"
             "/report [YYYY-MM] — monthly income (CSV for your accountant)\n"
+            "/tax [YYYY-H1|H2] — tax return draft\n"
             "/accountant — how your accountant can verify your income\n"
             "/privacy — who sees what\n"
             "/lang — language"
@@ -149,7 +151,7 @@ T: dict[str, dict[str, str]] = {
             "Итого: <b>{zec} ZEC ≈ {kzt} ₸</b> (по курсу на момент каждого поступления)\n\n"
             "Файл CSV можно передать бухгалтеру или перенести в декларацию. "
             "У каждой строки есть номер транзакции: её можно проверить ключом просмотра в любом кошельке Zcash.\n"
-            "🧾 Оценка налога при ставке 4% (самозанятый или ИП на упрощёнке): <b>≈ {tax} ₸</b>\n<i>Ставка ИП на упрощёнке 2–6% зависит от маслихата (НК РК 2026). Это не налоговая консультация.</i>"
+            "🧾 Оценка налога при ставке 4% (самозанятый или ИП на упрощёнке): <b>≈ {tax} ₸</b>\n<i>Ставка ИП на упрощёнке 2–6% зависит от маслихата (НК РК 2026). Это не налоговая консультация. Черновик декларации: /tax</i>"
         ),
         "en": (
             "📊 <b>Income for {period}</b>\n"
@@ -157,7 +159,7 @@ T: dict[str, dict[str, str]] = {
             "Total: <b>{zec} ZEC ≈ {kzt} KZT</b> (at the rate at the moment of each payment)\n\n"
             "Give the CSV to your accountant or use it for your tax return. "
             "Each row has a transaction id that can be verified with the viewing key in any Zcash wallet.\n"
-            "🧾 Tax estimate at 4% (Kazakhstan self-employed / simplified IE): <b>≈ {tax} KZT</b>\n<i>Not tax advice.</i>"
+            "🧾 Tax estimate at 4% (Kazakhstan self-employed / simplified IE): <b>≈ {tax} KZT</b>\n<i>Not tax advice. Tax return draft: /tax</i>"
         ),
     },
     "accountant": {
@@ -201,6 +203,13 @@ T: dict[str, dict[str, str]] = {
         ),
     },
 }
+
+from .texts_extra import KK, NEW  # noqa: E402
+
+T.update(NEW)
+for _k, _v in KK.items():
+    T[_k]["kk"] = _v
+LANGS = ("ru", "kk", "en")
 
 STATUS_ICON = {"open": "🕓", "pending": "⏳", "partial": "⚠️", "paid": "✅", "overpaid": "✅", "expired": "⌛"}
 

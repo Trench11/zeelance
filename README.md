@@ -30,7 +30,7 @@ Code was written with significant help from an AI assistant (Claude) — see [Ex
 
 1. `/connect <UFVK>` — the freelancer connects their wallet with a **viewing key** (exported from any Zcash wallet). The bot deletes that message from the chat and creates a *view-only* wallet.
 2. `/invoice 15000 Logo for a cafe` — the bot fetches the ZEC/KZT rate, locks the ZEC amount, derives a **fresh shielded address for this invoice** and builds a ZIP-321 link with the invoice number in the encrypted memo. It sends a card with a QR code.
-3. The freelancer forwards the card to the client, who pays from any Zcash wallet.
+3. The freelancer forwards the card to the client, who pays from any Zcash wallet. The bot also gives a **client link** (`t.me/zlance_kz_bot?start=pay_<random token>`): the client opens the invoice in the bot in their own language and gets a ✅ **receipt** (or a “top up X ZEC” note) when the payment lands. The client sees only this invoice.
 4. The watcher syncs every ~20 s. When a payment reaches the invoice's address it reports:
    - ✅ **paid** once the payment is in a block (with block height and txid; ⏳ “seen” first if the wallet reports it unmined),
    - ⚠️ **partially paid** (how much is missing; top-ups to the same address are counted),
@@ -38,9 +38,10 @@ Code was written with significant help from an AI assistant (Claude) — see [Ex
    - ⌛ paid **after expiry**, ℹ️ **no/other memo** (still matched by the unique address),
    - 💰 a payment **without an invoice** to the main address.
 5. `/report 2026-12` — CSV with date, invoice, ZEC amount, **rate and tenge value at receipt**, block height and txid, plus totals.
-6. `/accountant` — two ways to give an accountant access: the CSV, or the viewing key for **independent verification** in any Zcash wallet, without trusting the bot.
+6. `/tax 2026-H2` — a **tax return draft**: income per month in tenge (at the rate at receipt) for a half-year or year, the total and a 4% tax estimate (Kazakhstan self-employed / simplified-regime IE, 2026 Tax Code), plus a CSV to copy into form 910.00 at cabinet.salyk.kz. It is a calculation, not a filed return.
+7. `/accountant` — two ways to give an accountant access: the CSV, or the viewing key for **independent verification** in any Zcash wallet, without trusting the bot.
 
-Other commands: `/invoices` (history and status), `/privacy` (who sees what), `/lang` (RU/EN), `/help`.
+Other commands: `/invoices` (history and status), `/privacy` (who sees what), `/lang` (Russian / Kazakh / English — every message and the command menu, picked from the Telegram language on first start), `/help`.
 
 ## 3. Zcash Integration
 
@@ -126,12 +127,13 @@ docker compose run --rm --entrypoint python bot -m pytest -q
 # or locally: python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q
 ```
 
-Expected: `38 passed`. They cover:
+Expected: `42 passed`. They cover:
 - ZIP-321 link building and memo encoding (`INV-1` → `SU5WLTE`), memo length limits, no memo on transparent addresses;
 - parsing real `zcash-devtool list-tx` output (fixture = a real testnet payment), Rust-escaped memos, change outputs, unmined transactions;
 - invoice status: paid, partial → top-up → paid, overpaid, pending → mined, expired, late payment, missing memo, payment without an invoice, no duplicate notifications on repeated syncs;
 - KZT ↔ zatoshi conversion (rounded up so the freelancer is never short), the income report and totals;
-- parsing `/invoice` arguments (`15 000 Logo`, `300₸ fixes`, invalid input).
+- parsing `/invoice` arguments (`15 000 Logo`, `300₸ fixes`, invalid input);
+- the tax draft (income per month, total, 4% estimate), the client-link token → client chat, and that every text exists in RU/KK/EN with the same placeholders.
 
 **Manual end-to-end check on testnet:**
 
@@ -159,7 +161,8 @@ A real payment used during development: txid `209436330dfd5cbb897bc662de4aa66152
 - Team payouts (split an invoice between team members), PDF receipts, payment reminders, a journal channel, paying by Zcash Name.
 - `/connect` accepts a full viewing key (UFVK). An incoming-only key (UIVK) would reveal less (no outgoing history) but zcash-devtool's view-only import takes a UFVK.
 - No per-period disclosure: a viewing key reveals the whole history of that wallet and cannot be revoked. We recommend a separate wallet/account for business income.
-- No proof-of-payment for the client beyond the txid.
+- The client receipt is a Telegram message with the txid, not a cryptographic payment disclosure (ZIP-311).
+- The tax draft uses one rate (4%); the simplified-regime rate can be 2–6% depending on the region. It does not file anything.
 
 **Known issues / assumptions:**
 - **Testnet only.** Mainnet is intentionally disabled (`ZCASH_NETWORK=test`). The code is not audited.

@@ -7,6 +7,7 @@ import html
 import io
 import logging
 import re
+import secrets
 import shutil
 from datetime import datetime, timedelta, timezone
 
@@ -17,9 +18,9 @@ from aiogram.types import BufferedInputFile, Message
 
 from .config import Config
 from .db import DB, iso, now_utc
-from .ledger import fmt_zec, kzt_from_zat, report_csv, report_totals, zat_from_kzt
+from .ledger import TAX_RATE, fmt_zec, income_by_month, kzt_from_zat, report_csv, report_totals, tax_csv, zat_from_kzt
 from .rates import RateError, RateSource
-from .texts import STATUS_ICON, t
+from .texts import LANGS, STATUS_ICON, t
 from .watcher import Event, process
 from .zcash.devtool import Devtool, DevtoolError
 from .zcash.zip321 import payment_uri
@@ -75,10 +76,15 @@ class App:
         dp = self.dp
 
         @dp.message(CommandStart())
-        async def start(m: Message) -> None:
+        async def start(m: Message, command: CommandObject) -> None:
             u = self.db.user(m.from_user.id)
-            if u["connected_at"] is None and u["wallet"] is None and (m.from_user.language_code or "ru")[:2] not in ("ru", "kk"):
-                self.db.set_lang(m.from_user.id, "en")
+            if u["connected_at"] is None and u["wallet"] is None:
+                code = (m.from_user.language_code or "ru")[:2]
+                self.db.set_lang(m.from_user.id, code if code in LANGS else "en")
+            payload = (command.args or "").strip()
+            if payload.startswith("pay_"):
+                await self.client_open(m, payload[4:])
+                return
             await m.answer(t("start", self.lang(m)))
 
         @dp.message(Command("help"))
@@ -87,7 +93,8 @@ class App:
 
         @dp.message(Command("lang"))
         async def lang(m: Message) -> None:
-            new = "en" if self.lang(m) == "ru" else "ru"
+            cur = self.lang(m)
+            new = LANGS[(LANGS.index(cur) + 1) % len(LANGS)] if cur in LANGS else "ru"
             self.db.set_lang(m.from_user.id, new)
             await m.answer(t("lang_set", new))
 
@@ -110,6 +117,10 @@ class App:
         @dp.message(Command("invoices"))
         async def invoices(m: Message) -> None:
             await self.list_invoices(m)
+
+        @dp.message(Command("tax"))
+        async def tax(m: Message, command: CommandObject) -> None:
+            await self.tax(m, (command.args or "").strip())
 
         @dp.message(Command("report"))
         async def report(m: Message, command: CommandObject) -> None:
@@ -170,11 +181,37 @@ class App:
         number = self.db.next_number(uid)
         created = now_utc()
         expires = created + INVOICE_TTL
-        self.db.add_invoice(uid, number, description, amount, rate, zat, address, created, expires)
+        invoice_id = self.db.add_invoice(uid, number, description, amount, rate, zat, address, created, expires)
+        token = secrets.token_urlsafe(12)
+        self.db.set_client_token(invoice_id, token)
         uri = payment_uri(address, zat, memo=number, message=f"{number} {description}"[:120])
         caption = t("invoice_card", lg, number=number, description=html.escape(description), kzt=money(amount),
                     zec=fmt_zec(zat), rate=money(rate), expires=iso(expires)[:16])
         await m.answer_photo(BufferedInputFile(qr_png(uri), f"{number}.png"), caption=caption)
+        await m.answer(t("invoice_link", lg, uri=html.escape(uri)))
+        me = await m.bot.me()
+        await m.answer(t("client_link", lg, link=f"https://t.me/{me.username}?start=pay_{token}"))
+
+    def invoice_view(self, inv, lang: str) -> tuple[bytes, str, str]:
+        uri = payment_uri(inv["address"], inv["amount_zat"], memo=inv["number"],
+                          message=f"{inv['number']} {inv['description']}"[:120])
+        caption = t("invoice_card", lang, number=inv["number"], description=html.escape(inv["description"]),
+                    kzt=money(inv["amount_kzt"]), zec=fmt_zec(inv["amount_zat"]), rate=money(inv["rate_kzt"]),
+                    expires=inv["expires_at"][:16])
+        return qr_png(uri), caption, uri
+
+    async def client_open(self, m: Message, token: str) -> None:
+        """Заказчик открыл ссылку из счёта: показываем ему счёт и обещаем чек."""
+        lg = self.lang(m)
+        inv = self.db.invoice_by_token(token) if re.fullmatch(r"[A-Za-z0-9_-]{8,40}", token) else None
+        if inv is None or inv["status"] in ("paid", "overpaid"):
+            await m.answer(t("client_bad", lg))
+            return
+        if inv["client_chat"] is None and m.from_user.id != inv["tg_id"]:
+            self.db.set_client_chat(inv["id"], m.chat.id)
+        png, caption, uri = self.invoice_view(inv, lg)
+        await m.answer(t("client_intro", lg))
+        await m.answer_photo(BufferedInputFile(png, f"{inv['number']}.png"), caption=caption)
         await m.answer(t("invoice_link", lg, uri=html.escape(uri)))
 
     async def list_invoices(self, m: Message) -> None:
@@ -214,6 +251,49 @@ class App:
             BufferedInputFile(report_csv(rows).encode("utf-8-sig"), f"income-{period}.csv"),
             caption=t("report_summary", lg, period=period, count=len(rows), zec=fmt_zec(zat), kzt=money(kzt), tax=money(round(kzt * 0.04, 2))),
         )
+
+    async def tax(self, m: Message, arg: str) -> None:
+        """Черновик для декларации: доход по месяцам за полугодие или год и оценка налога."""
+        lg, uid = self.lang(m), m.from_user.id
+        today = now_utc()
+        if not arg:
+            arg = f"{today.year}-H{1 if today.month <= 6 else 2}"
+        mm = re.fullmatch(r"(\d{4})(?:-H([12]))?", arg.upper())
+        if not mm:
+            await m.answer(t("tax_usage", lg))
+            return
+        year, half = int(mm.group(1)), mm.group(2)
+        first, last = (1, 12) if half is None else ((1, 6) if half == "1" else (7, 12))
+        start = datetime(year, first, 1, tzinfo=timezone.utc)
+        end = datetime(year + (last == 12), last % 12 + 1, 1, tzinfo=timezone.utc)
+        period = arg.upper()
+        rows = self.db.income(uid, iso(start), iso(end))
+        if not rows:
+            await m.answer(t("tax_empty", lg, period=period))
+            return
+        months = income_by_month(rows)
+        total = round(sum(k for _, k in months.values()), 2)
+        lines = "\n".join(f"• {mo}: {money(k)} ₸ ({n})" for mo, (n, k) in sorted(months.items()))
+        await m.answer_document(
+            BufferedInputFile(tax_csv(period, months).encode("utf-8-sig"), f"tax-{period}.csv"),
+            caption=t("tax_summary", lg, period=period, months=lines, kzt=money(total), count=len(rows),
+                      rate=f"{TAX_RATE * 100:g}", tax=money(round(total * TAX_RATE, 2))),
+        )
+
+    async def notify_client(self, bot: Bot, ev: Event) -> None:
+        inv = self.db.invoice(ev.invoice["id"]) if ev.invoice is not None else None
+        if inv is None or not inv["client_chat"] or ev.kind not in ("paid", "overpaid", "partial"):
+            return
+        lang = self.db.user(inv["client_chat"])["lang"]
+        if ev.kind == "partial":
+            text = t("client_partial", lang, number=inv["number"], zec=fmt_zec(ev.zat),
+                     total=fmt_zec(inv["amount_zat"]), missing=fmt_zec(inv["amount_zat"] - ev.zat))
+        else:
+            text = t("client_paid", lang, number=inv["number"], zec=fmt_zec(ev.zat), txid=ev.txid)
+        try:
+            await bot.send_message(inv["client_chat"], text)
+        except Exception:  # noqa: BLE001 — заказчик мог заблокировать бота
+            log.warning("could not notify client of %s", inv["number"])
 
     # --- наблюдатель ----------------------------------------------------------
     def render(self, ev: Event, lang: str) -> str:
@@ -255,6 +335,7 @@ class App:
             await bot.send_message(uid, t("net_up", lang))
         for ev in process(self.db, uid, txs, rate, now_utc()):
             await bot.send_message(uid, self.render(ev, lang))
+            await self.notify_client(bot, ev)
 
     async def watch_forever(self, bot: Bot) -> None:
         while True:

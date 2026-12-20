@@ -77,3 +77,28 @@ def report_csv(rows: list[dict]) -> str:
 
 def report_totals(rows: list[dict]) -> tuple[int, float]:
     return sum(r["zat"] for r in rows), round(sum(kzt_from_zat(r["zat"], r["rate_kzt"]) for r in rows), 2)
+
+
+TAX_RATE = 0.04  # самозанятый / ИП на упрощёнке, базовая ставка (НК РК 2026)
+
+
+def income_by_month(rows: list[dict]) -> dict[str, tuple[int, float]]:
+    """{'2026-12': (кол-во, сумма ₸ по курсу на момент получения)}"""
+    out: dict[str, tuple[int, float]] = {}
+    for r in rows:
+        month = r["seen_at"][:7]
+        n, kzt = out.get(month, (0, 0.0))
+        out[month] = (n + 1, round(kzt + kzt_from_zat(r["zat"], r["rate_kzt"]), 2))
+    return out
+
+
+def tax_csv(period: str, months: dict[str, tuple[int, float]], rate: float = TAX_RATE) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["period", "month", "payments", "income_kzt"])
+    for month, (n, kzt) in sorted(months.items()):
+        w.writerow([period, month, n, f"{kzt:.2f}"])
+    total = round(sum(k for _, k in months.values()), 2)
+    w.writerow([period, "TOTAL", sum(n for n, _ in months.values()), f"{total:.2f}"])
+    w.writerow([period, f"TAX_{rate * 100:g}%", "", f"{total * rate:.2f}"])
+    return buf.getvalue()
