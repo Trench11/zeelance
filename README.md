@@ -1,10 +1,10 @@
-![Zlance](assets/logo-banner.png)
+![Zeelance](assets/logo-banner.png)
 
-# Zlance — private invoices & income records for freelancers in Telegram
+# Zeelance — private invoices & income records for freelancers in Telegram
 
 > **Category:** I. Payments, Finance & Commerce · **Network:** Zcash **testnet** (TAZ, no real value) · **License:** MIT
 
-A freelancer in Kazakhstan agrees on a job in a Telegram chat. With Zlance they type `/invoice 15000 Logo for a cafe`, forward the invoice card (QR + ZIP-321 link) to the client, and the bot replies **“✅ Paid”** as soon as the shielded payment lands in a block. Every payment is recorded with its tenge value at the moment of receipt, so the freelancer gets a monthly income report for their accountant or tax return.
+A freelancer in Kazakhstan agrees on a job in a Telegram chat. With Zeelance they type `/invoice 15000 Logo for a cafe`, forward the invoice card (QR + ZIP-321 link) to the client, and the bot replies **“✅ Paid”** as soon as the shielded payment lands in a block. Every payment is recorded with its tenge value at the moment of receipt, so the freelancer gets a monthly income report for their accountant or tax return.
 
 The bot holds **only a viewing key**. It can see incoming payments, but it cannot spend a single zatoshi — even if the bot server is compromised.
 
@@ -47,7 +47,7 @@ Other commands: `/invoices` (history and status), `/privacy` (who sees what), `/
 
 **Why Zcash.** The product only makes sense with shielded payments and viewing keys: the client and the public see nothing, the bot sees only what it needs, and the freelancer chooses who else may look (an accountant). *“Private from everyone, transparent to whoever you choose.”*
 
-| Zcash feature | How Zlance uses it |
+| Zcash feature | How Zeelance uses it |
 |---|---|
 | Shielded transfers | All invoice addresses carry only a shielded receiver; amounts, parties and memos are encrypted on-chain. On testnet after NU8 the funds arrive in the **Ironwood** pool. |
 | Unified full viewing key (UFVK) | The bot watches payments without spend authority. |

@@ -9,9 +9,9 @@ NEW: dict[str, dict[str, str]] = {
         "kk": "👤 Тапсырыс берушіге сілтеме (шотты ботта ашады және төлемнен кейін түбіртек жібереді):\n{link}",
     },
     "client_intro": {
-        "ru": "Вам выставлен счёт через Zlance. Оплатите из любого кошелька Zcash — после оплаты здесь придёт подтверждение.",
-        "en": "You received an invoice via Zlance. Pay from any Zcash wallet — a confirmation will arrive here once paid.",
-        "kk": "Сізге Zlance арқылы шот жіберілді. Кез келген Zcash әмиянынан төлеңіз — төлемнен кейін осында растау келеді.",
+        "ru": "Вам выставлен счёт через Zeelance. Оплатите из любого кошелька Zcash — после оплаты здесь придёт подтверждение.",
+        "en": "You received an invoice via Zeelance. Pay from any Zcash wallet — a confirmation will arrive here once paid.",
+        "kk": "Сізге Zeelance арқылы шот жіберілді. Кез келген Zcash әмиянынан төлеңіз — төлемнен кейін осында растау келеді.",
     },
     "client_bad": {
         "ru": "Счёт не найден или уже закрыт.",
@@ -71,7 +71,7 @@ NEW: dict[str, dict[str, str]] = {
 
 KK: dict[str, str] = {
     "start": (
-        "👋 <b>Zlance</b> — фрилансерге арналған Zcash-тағы жасырын шоттар мен табыс есебі.\n\n"
+        "👋 <b>Zeelance</b> — фрилансерге арналған Zcash-тағы жасырын шоттар мен табыс есебі.\n\n"
         "1. Әмиянды <b>қарау кілтімен</b> қосыңыз: /connect &lt;UFVK&gt;\n"
         "   Бот кіріс төлемдерді көреді, бірақ ақшаны <b>жұмсай алмайды</b>.\n"
         "2. Теңгемен шот жазыңыз: <code>/invoice 15000 Кафеге логотип</code>\n"

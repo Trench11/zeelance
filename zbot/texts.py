@@ -5,7 +5,7 @@ from __future__ import annotations
 T: dict[str, dict[str, str]] = {
     "start": {
         "ru": (
-            "👋 <b>Zlance</b> — приватные счета и учёт доходов фрилансера на Zcash.\n\n"
+            "👋 <b>Zeelance</b> — приватные счета и учёт доходов фрилансера на Zcash.\n\n"
             "1. Подключите кошелёк <b>ключом просмотра</b>: /connect &lt;UFVK&gt;\n"
             "   Бот видит входящие платежи, но <b>не может потратить</b> деньги.\n"
             "2. Выставьте счёт в тенге: <code>/invoice 15000 Логотип для кафе</code>\n"
@@ -15,7 +15,7 @@ T: dict[str, dict[str, str]] = {
             "⚠️ Прототип в тестовой сети Zcash (TAZ, без реальной ценности). /help — все команды. /lang — қазақша / English"
         ),
         "en": (
-            "👋 <b>Zlance</b> — private invoices and income records for freelancers, on Zcash.\n\n"
+            "👋 <b>Zeelance</b> — private invoices and income records for freelancers, on Zcash.\n\n"
             "1. Connect your wallet with a <b>viewing key</b>: /connect &lt;UFVK&gt;\n"
             "   The bot sees incoming payments but <b>cannot spend</b> your money.\n"
             "2. Issue an invoice in KZT: <code>/invoice 15000 Logo for a cafe</code>\n"

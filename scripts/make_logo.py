@@ -1,4 +1,4 @@
-"""Рисует логотип Zlance: тёмный фон, синяя цифровая сетка, Z с двумя чертами как у знака доллара.
+"""Рисует логотип Zeelance: тёмный фон, синяя цифровая сетка, Z с двумя чертами как у знака доллара.
 
 python scripts/make_logo.py  ->  assets/logo-avatar.png (640x640), assets/logo-banner.png (1280x640)
 """
@@ -77,7 +77,7 @@ def banner() -> None:
     font = ImageFont.truetype(FONT, 190)
     tag_font = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 40)
     d = ImageDraw.Draw(img)
-    word = "lance"
+    word = "eelance"
     wl, wt, wr, wb = d.textbbox((0, 0), word, font=font, anchor="ls")
     total = 250 + (wr - wl)
     x0 = (w - total) // 2
