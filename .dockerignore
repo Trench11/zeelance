@@ -1,0 +1,13 @@
+# В контекст сборки не должны попадать ключи, кошельки и локальные данные
+.git
+.env
+.venv
+data
+wallets
+tools
+video
+.pytest_cache
+**/__pycache__
+web/core/.local
+web/core/target
+web/core/pkg

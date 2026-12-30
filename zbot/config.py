@@ -19,6 +19,21 @@ class Config:
     wallets_dir: Path
     db_path: Path
     poll_seconds: int
+    # Страница приватного режима: веб-сервер внутри процесса бота
+    web_host: str = "127.0.0.1"
+    web_port: int = 8080
+    web_base_url: str = "http://localhost:8080"
+    web_app_dir: Path = Path("web/app")
+    web_pkg_dir: Path = Path("web/core/pkg")
+    # Сколько подтверждений нужно платежу, чтобы счёт стал оплаченным (1 — достаточно попасть в блок)
+    min_confirmations: int = 3
+
+
+def _min_confirmations() -> int:
+    raw = os.environ.get("MIN_CONFIRMATIONS", "").strip() or "3"
+    if not raw.isdigit() or not 1 <= int(raw) <= 1000:
+        raise SystemExit("MIN_CONFIRMATIONS must be a whole number from 1 to 1000.")
+    return int(raw)
 
 
 def load_config() -> Config:
@@ -37,4 +52,10 @@ def load_config() -> Config:
         wallets_dir=Path(os.environ.get("WALLETS_DIR", "data/wallets")),
         db_path=Path(os.environ.get("DB_PATH", "data/bot.sqlite")),
         poll_seconds=int(os.environ.get("POLL_SECONDS", "20")),
+        web_host=os.environ.get("WEB_HOST", "127.0.0.1"),
+        web_port=int(os.environ.get("WEB_PORT", "8080")),
+        web_base_url=os.environ.get("WEB_BASE_URL", "http://localhost:8080").rstrip("/"),
+        web_app_dir=Path(os.environ.get("WEB_APP_DIR", "web/app")),
+        web_pkg_dir=Path(os.environ.get("WEB_PKG_DIR", "web/core/pkg")),
+        min_confirmations=_min_confirmations(),
     )

@@ -7,8 +7,8 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import re
+import shutil
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +16,6 @@ from pathlib import Path
 from .listtx import WalletTx, parse_list_tx
 
 _ADDRESS = re.compile(r"\b(utest1[0-9a-z]+|u1[0-9a-z]+)\b")
-_ACCOUNT_UUID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
 
 
 class DevtoolError(RuntimeError):
@@ -43,14 +42,19 @@ class Devtool:
             raise ValueError("bad wallet name")
         return self.wallets_dir / wallet
 
-    async def _run(self, *args: str) -> DevtoolResult:
+    async def _run(self, *args: str, stdin_data: bytes | None = None) -> DevtoolResult:
+        """Запустить devtool. stdin_data уходит процессу на stdin: так передаём то, что нельзя
+        показывать в списке процессов (аргументы командной строки видны через ps и docker top)."""
         proc = await asyncio.create_subprocess_exec(
-            *self.cmd, *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            *self.cmd, *args,
+            stdin=asyncio.subprocess.PIPE if stdin_data is not None else asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
         try:
-            out, err = await asyncio.wait_for(proc.communicate(), timeout=self.timeout)
+            out, err = await asyncio.wait_for(proc.communicate(stdin_data), timeout=self.timeout)
         except TimeoutError:
             proc.kill()
+            await proc.wait()  # дождаться завершения: иначе остаётся процесс-зомби
             raise DevtoolError(f"zcash-devtool timed out: {args[:3]}")
         stdout, stderr = out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
         if proc.returncode != 0:
@@ -58,33 +62,47 @@ class Devtool:
             raise DevtoolError(" | ".join(tail) or f"exit code {proc.returncode}")
         return DevtoolResult(stdout, stderr)
 
-    async def _wallet(self, wallet: str, *args: str) -> str:
+    async def _wallet(self, wallet: str, *args: str, stdin_data: bytes | None = None) -> str:
         async with self._locks[wallet]:
-            res = await self._run("wallet", "-w", str(self.wallet_path(wallet)), *args)
+            res = await self._run("wallet", "-w", str(self.wallet_path(wallet)), *args, stdin_data=stdin_data)
         return res.stdout
 
     # --- команды ---------------------------------------------------------
 
-    async def chain_tip(self) -> int:
-        """Высота последнего блока (нужна для birthday нового кошелька)."""
-        res = await self._run("wallet", "get-info", "-s", self.server)
-        line = next(l for l in res.stdout.splitlines() if l.startswith("{"))
-        return int(json.loads(line)["chain_tip_height"])
-
     async def init_view_only(self, wallet: str, ufvk: str, name: str, birthday: int | None = None) -> None:
-        """Создать view-only кошелёк из ключа просмотра (UFVK)."""
-        args = ["init-fvk", "--name", name, "--fvk", ufvk, "-s", self.server]
+        """Создать view-only кошелёк из ключа просмотра (UFVK).
+
+        Ключ передаётся только через stdin. Нужен devtool с патчем patches/devtool-init-fvk-stdin.patch
+        (Dockerfile его применяет); запасного пути через аргумент --fvk нет намеренно.
+        """
+        args = ["init-fvk", "--name", name, "-s", self.server]
         if birthday is not None:
             args += ["--birthday", str(birthday)]
         self.wallet_path(wallet).parent.mkdir(parents=True, exist_ok=True)
-        await self._wallet(wallet, *args)
+        try:
+            await self._wallet(wallet, *args, stdin_data=(ufvk + "\n").encode("utf-8"))
+        except DevtoolError as e:  # текст ошибки уходит в чат и в лог: ключа в нём быть не должно
+            raise DevtoolError(str(e).replace(ufvk, "<key>")) from None
 
-    async def account_id(self, wallet: str) -> str:
-        out = await self._wallet(wallet, "list-accounts")
-        m = _ACCOUNT_UUID.search(out)
-        if not m:
-            raise DevtoolError("no account in wallet")
-        return m.group(1)
+    def wallet_exists(self, wallet: str) -> bool:
+        return self.wallet_path(wallet).exists()
+
+    async def delete_wallet(self, wallet: str) -> None:
+        """Удалить каталог кошелька целиком: в его data.sqlite ключ просмотра лежит открытым текстом.
+
+        Удаляем под замком кошелька, чтобы не попасть в середину sync. Замок из словаря не убираем:
+        его может ждать другая задача, и следующая получила бы уже другой замок.
+        """
+        path = self.wallet_path(wallet)
+        async with self._locks[wallet]:
+            if not path.exists() and not path.is_symlink():
+                return
+            try:
+                await asyncio.to_thread(shutil.rmtree, path)
+            except OSError as e:
+                raise DevtoolError(f"could not remove the wallet directory: {e.strerror or type(e).__name__}") from e
+            if path.exists() or path.is_symlink():
+                raise DevtoolError("the wallet directory is still there after removal")
 
     async def new_address(self, wallet: str) -> str:
         """Новый адрес под счёт (diversified). Только защищённый получатель."""

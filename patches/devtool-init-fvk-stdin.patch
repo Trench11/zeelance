@@ -1,0 +1,43 @@
+--- a/src/commands/wallet/init_fvk.rs
++++ b/src/commands/wallet/init_fvk.rs
+@@ -24,9 +24,11 @@ pub(crate) struct Command {
+     #[arg(long)]
+     name: String,
+ 
+-    /// Serialized full viewing key (Unified or Sapling) to initialize the wallet with
++    /// Serialized full viewing key (Unified or Sapling) to initialize the wallet with.
++    /// If omitted, one line is read from stdin, so that the key does not appear in the
++    /// process arguments.
+     #[arg(long)]
+-    fvk: String,
++    fvk: Option<String>,
+ 
+     /// The wallet's birthday (default is current chain height)
+     #[arg(long)]
+@@ -49,7 +51,16 @@ impl Command {
+     pub(crate) async fn run(self, wallet_dir: Option<String>) -> Result<(), anyhow::Error> {
+         let opts = self;
+ 
+-        let (network_type, ufvk) = Ufvk::decode(&opts.fvk)
++        let fvk = match opts.fvk {
++            Some(fvk) => fvk,
++            None => {
++                let mut line = String::new();
++                std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut line)?;
++                line.trim().to_string()
++            }
++        };
++
++        let (network_type, ufvk) = Ufvk::decode(&fvk)
+             .map_err(anyhow::Error::new)
+             .and_then(
+                 |(network, _revision, ufvk)| -> Result<(NetworkType, UnifiedFullViewingKey), anyhow::Error> {
+@@ -59,7 +70,7 @@ impl Command {
+             )
+             .or_else(
+                 |_| -> Result<(NetworkType, UnifiedFullViewingKey), anyhow::Error> {
+-                    let (network, sfvk) = decode_extfvk_with_network(&opts.fvk)?;
++                    let (network, sfvk) = decode_extfvk_with_network(&fvk)?;
+                     let ufvk = UnifiedFullViewingKey::from_sapling_extended_full_viewing_key(sfvk)?;
+                     Ok((network, ufvk))
+                 },

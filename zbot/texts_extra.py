@@ -28,6 +28,46 @@ NEW: dict[str, dict[str, str]] = {
         "en": "⚠️ Invoice {number}: received {zec} of {total} ZEC. <b>{missing} ZEC</b> missing — top up to the same address.",
         "kk": "⚠️ {number} шоты: {total} ZEC ішінен {zec} ZEC алынды. <b>{missing} ZEC</b> жетпейді — сол мекенжайға қосымша төлеңіз.",
     },
+    # Подтверждения: платёж в свежем блоке ещё не засчитан и может выпасть из цепочки
+    "ev_seen": {
+        "ru": "⏳ <b>{number}</b>: платёж {zec} ZEC в блоке {height}. Подтверждений: {have} из {need}. Напишу, когда платёж подтвердится.",
+        "en": "⏳ <b>{number}</b>: payment of {zec} ZEC is in block {height}. Confirmations: {have} of {need}. I will tell you when it is confirmed.",
+        "kk": "⏳ <b>{number}</b>: {zec} ZEC төлемі {height} блогында. Растаулар: {need} ішінен {have}. Төлем расталғанда хабарлаймын.",
+    },
+    "ev_dropped": {
+        "ru": (
+            "⚠️ <b>{number}</b>: платёж {zec} ZEC выпал из цепочки. Блок {height}, в котором он был, заменён другим.\n"
+            "Платёж не засчитан. Если он снова попадёт в блок, я сообщу.\n"
+            "Транзакция: <code>{txid}</code>"
+        ),
+        "en": (
+            "⚠️ <b>{number}</b>: the payment of {zec} ZEC dropped out of the chain. Block {height}, which contained it, was replaced.\n"
+            "The payment is not counted. If it gets into a block again, I will tell you.\n"
+            "Transaction: <code>{txid}</code>"
+        ),
+        "kk": (
+            "⚠️ <b>{number}</b>: {zec} ZEC төлемі тізбектен түсіп қалды. Ол тұрған {height} блогы басқа блокпен ауыстырылды.\n"
+            "Төлем есепке алынбады. Ол қайтадан блокқа түссе, хабарлаймын.\n"
+            "Транзакция: <code>{txid}</code>"
+        ),
+    },
+    "ev_dropped_unmined": {
+        "ru": (
+            "⚠️ <b>{number}</b>: платёж {zec} ZEC не попал в блок, срок транзакции истёк.\n"
+            "Платёж не засчитан. Заказчику нужно отправить его заново.\n"
+            "Транзакция: <code>{txid}</code>"
+        ),
+        "en": (
+            "⚠️ <b>{number}</b>: the payment of {zec} ZEC did not get into a block and the transaction expired.\n"
+            "The payment is not counted. The client needs to send it again.\n"
+            "Transaction: <code>{txid}</code>"
+        ),
+        "kk": (
+            "⚠️ <b>{number}</b>: {zec} ZEC төлемі блокқа түспеді, транзакцияның мерзімі өтті.\n"
+            "Төлем есепке алынбады. Тапсырыс беруші оны қайта жіберуі керек.\n"
+            "Транзакция: <code>{txid}</code>"
+        ),
+    },
     "tax_usage": {
         "ru": "Формат: /tax 2026-H2 (полугодие) или /tax 2026 (год)",
         "en": "Format: /tax 2026-H2 (half-year) or /tax 2026 (year)",
@@ -67,13 +107,268 @@ NEW: dict[str, dict[str, str]] = {
             "<i>Бұл тапсырылған декларация емес, есептеу жобасы және салық кеңесі емес. Мөлшерлеме (2–6%) мен нысанды бухгалтермен тексеріңіз.</i>"
         ),
     },
+    # --- приватный режим: ключ просмотра остаётся в браузере ---------------------
+    "private_link": {
+        "ru": (
+            "🔐 <b>Приватный режим</b>\n\n"
+            "Откройте страницу и вставьте в неё ключ просмотра:\n{link}\n\n"
+            "• Ключ остаётся в вашем браузере. Боту и серверу он не передаётся.\n"
+            "• Платежи замечает сама страница, поэтому они видны, только пока она открыта. "
+            "Откроете её позже — она просмотрит пропущенные блоки.\n"
+            "• Сервер видит счета, выставленные через бота, оплаты по ним, ваш IP-адрес и время, когда страница открыта.\n\n"
+            "Ссылка личная, не пересылайте её. Команда /private ещё раз выдаст новую ссылку, старая перестанет работать. "
+            "Обычный режим: /connect"
+        ),
+        "en": (
+            "🔐 <b>Private mode</b>\n\n"
+            "Open the page and paste your viewing key into it:\n{link}\n\n"
+            "• The key stays in your browser. It is not sent to the bot or the server.\n"
+            "• The page itself notices payments, so they are seen only while it is open. "
+            "Open it later and it will go through the blocks it missed.\n"
+            "• The server sees the invoices issued through the bot, payments to them, your IP address and when the page is open.\n\n"
+            "The link is personal, do not forward it. Sending /private again gives a new link and the old one stops working. "
+            "Regular mode: /connect"
+        ),
+        "kk": (
+            "🔐 <b>Жеке режим</b>\n\n"
+            "Бетті ашып, оған қарау кілтін қойыңыз:\n{link}\n\n"
+            "• Кілт браузеріңізде қалады. Ботқа да, серверге де жіберілмейді.\n"
+            "• Төлемдерді беттің өзі байқайды, сондықтан олар бет ашық тұрғанда ғана көрінеді. "
+            "Кейін ашсаңыз, бет өткізіп алған блоктарды қарап шығады.\n"
+            "• Сервер бот арқылы жазылған шоттарды, олар бойынша төлемдерді, IP-мекенжайыңызды және беттің қашан ашық тұрғанын көреді.\n\n"
+            "Сілтеме жеке, оны ешкімге жібермеңіз. /private командасын қайта жіберсеңіз, жаңа сілтеме беріледі, ескісі жұмысын тоқтатады. "
+            "Әдеттегі режим: /connect"
+        ),
+    },
+    "private_hosted_note": {
+        "ru": "\n\nℹ️ Ключ, который вы раньше прислали через /connect, приватный режим с сервера не удаляет. Удалить его: /disconnect",
+        "en": "\n\nℹ️ Private mode does not remove from the server the key you sent earlier with /connect. To remove it: /disconnect",
+        "kk": "\n\nℹ️ Бұрын /connect арқылы жіберген кілтіңізді жеке режим серверден өшірмейді. Оны өшіру: /disconnect",
+    },
+    "private_on": {
+        "ru": (
+            "✅ <b>Приватный режим включён.</b> Страница передала адреса для счетов: {count}. Ключ остался на вашем устройстве.\n"
+            "Теперь выставляйте счета как обычно: <code>/invoice 15000 Логотип</code>\n"
+            "Если страницу открывали не вы, отправьте /private: ссылка сменится."
+        ),
+        "en": (
+            "✅ <b>Private mode is on.</b> The page supplied invoice addresses: {count}. The key stayed on your device.\n"
+            "Issue invoices as usual: <code>/invoice 15000 Logo</code>\n"
+            "If it was not you who opened the page, send /private: the link will change."
+        ),
+        "kk": (
+            "✅ <b>Жеке режим қосылды.</b> Бет шоттарға арналған мекенжайларды берді: {count}. Кілт құрылғыңызда қалды.\n"
+            "Шоттарды әдеттегідей жазыңыз: <code>/invoice 15000 Логотип</code>\n"
+            "Егер бетті сіз ашпаған болсаңыз, /private жіберіңіз: сілтеме ауысады."
+        ),
+    },
+    "private_pool_added": {
+        "ru": "🔐 Страница приватного режима добавила адреса для счетов: {count} (свободно: {free}). Если страницу открывали не вы, отправьте /private: ссылка сменится, а неиспользованные адреса удалятся.",
+        "en": "🔐 The private-mode page added invoice addresses: {count} (free: {free}). If it was not you who opened the page, send /private: the link will change and unused addresses will be removed.",
+        "kk": "🔐 Жеке режим беті шоттарға мекенжайлар қосты: {count} (бос: {free}). Егер бетті сіз ашпаған болсаңыз, /private жіберіңіз: сілтеме ауысады, пайдаланылмаған мекенжайлар өшіріледі.",
+    },
+    "private_pool_empty": {
+        "ru": "🔐 В приватном режиме адреса для счетов выдаёт ваша страница, и сейчас их нет. Откройте её и подождите несколько секунд (новая ссылка: /private), затем повторите /invoice.",
+        "en": "🔐 In private mode your page supplies invoice addresses, and there are none right now. Open it and wait a few seconds (new link: /private), then send /invoice again.",
+        "kk": "🔐 Жеке режимде шоттарға арналған мекенжайларды сіздің бетіңіз береді, қазір олар жоқ. Бетті ашып, бірнеше секунд күтіңіз (жаңа сілтеме: /private), содан кейін /invoice командасын қайталаңыз.",
+    },
+    "hosted_on": {
+        "ru": "↩️ Обычный режим: бот снова сам следит за платежами по ключу просмотра, который хранится на сервере. Ссылка на страницу приватного режима больше не работает.",
+        "en": "↩️ Regular mode: the bot watches payments itself again, using the viewing key stored on the server. The private-mode page link no longer works.",
+        "kk": "↩️ Әдеттегі режим: бот төлемдерді серверде сақталған қарау кілті арқылы қайтадан өзі бақылайды. Жеке режим бетінің сілтемесі енді жұмыс істемейді.",
+    },
+    # --- обычный режим: ключ в чате, подключение и отключение -----------------------
+    "key_deleted": {
+        "ru": "🔐 Сообщение с ключом удалено из чата.",
+        "en": "🔐 The message with your key was deleted from the chat.",
+        "kk": "🔐 Кілт бар хабарлама чаттан өшірілді.",
+    },
+    "key_not_deleted": {
+        "ru": "⚠️ Не смог удалить ваше сообщение с ключом. Удалите его сами: нажмите на сообщение и выберите «Удалить». Считайте, что этот ключ видел Telegram.",
+        "en": "⚠️ I could not delete your message with the key. Delete it yourself: tap the message and choose Delete. Treat this key as seen by Telegram.",
+        "kk": "⚠️ Кілт бар хабарламаңызды өшіре алмадым. Оны өзіңіз өшіріңіз: хабарламаны басып, «Жою» дегенді таңдаңыз. Бұл кілтті Telegram көрді деп есептеңіз.",
+    },
+    "connect_busy": {
+        "ru": "Кошелёк уже подключается. Дождитесь ответа, повторять команду не нужно.",
+        "en": "The wallet is already being connected. Wait for the reply, there is no need to repeat the command.",
+        "kk": "Әмиян қосылып жатыр. Жауапты күтіңіз, команданы қайталаудың қажеті жоқ.",
+    },
+    "connect_private_only": {
+        "ru": "Команда /connect работает только в личном чате с ботом. Если вы прислали сюда ключ, его могли увидеть участники чата: считайте его раскрытым.",
+        "en": "The /connect command works only in a private chat with the bot. If you sent a key here, chat members may have seen it: treat it as disclosed.",
+        "kk": "/connect командасы тек ботпен жеке чатта жұмыс істейді. Егер осында кілт жіберсеңіз, оны чат қатысушылары көруі мүмкін: кілтті жария болды деп есептеңіз.",
+    },
+    "private_chat_only": {
+        "ru": "Эта команда работает только в личном чате с ботом: её ответ не предназначен для других участников.",
+        "en": "This command works only in a private chat with the bot: its reply is not meant for other chat members.",
+        "kk": "Бұл команда тек ботпен жеке чатта жұмыс істейді: оның жауабы басқа қатысушыларға арналмаған.",
+    },
+    "connect_leftover": {
+        "ru": "\n⚠️ Файлы неудачной попытки не удалось убрать с сервера. Отправьте /disconnect, чтобы повторить удаление.",
+        "en": "\n⚠️ The files of the failed attempt could not be removed from the server. Send /disconnect to try the removal again.",
+        "kk": "\n⚠️ Сәтсіз әрекеттің файлдарын серверден өшіру мүмкін болмады. Өшіруді қайталау үшін /disconnect жіберіңіз.",
+    },
+    "secret_view": {
+        "ru": (
+            "Это похоже на ключ просмотра. Присылать его обычным сообщением не нужно.\n"
+            "• /private (рекомендуем): ключ вставляется на странице и остаётся в вашем браузере.\n"
+            "• <code>/connect ключ</code>: ключ хранится на сервере оператора.\n"
+            "Ключ из этого сообщения бот не сохранил и не использовал."
+        ),
+        "en": (
+            "This looks like a viewing key. There is no need to send it as a plain message.\n"
+            "• /private (recommended): you paste the key into the page and it stays in your browser.\n"
+            "• <code>/connect key</code>: the key is stored on the operator's server.\n"
+            "The bot did not save or use the key from this message."
+        ),
+        "kk": (
+            "Бұл қарау кілтіне ұқсайды. Оны жай хабарламамен жіберудің қажеті жоқ.\n"
+            "• /private (ұсынамыз): кілт бетке қойылады және браузеріңізде қалады.\n"
+            "• <code>/connect кілт</code>: кілт оператордың серверінде сақталады.\n"
+            "Бот осы хабарламадағы кілтті сақтаған жоқ және пайдаланған жоқ."
+        ),
+    },
+    "secret_spend": {
+        "ru": (
+            "🚨 Это похоже на ключ для траты или seed-фразу. Их нельзя присылать никому: ни боту, ни людям. "
+            "Бот их не сохранил.\n"
+            "Если ключ или фраза настоящие, переведите средства на новый кошелёк с новой seed-фразой. Старую считайте раскрытой."
+        ),
+        "en": (
+            "🚨 This looks like a spending key or a seed phrase. Never send them to anyone: not to a bot, not to people. "
+            "The bot did not save them.\n"
+            "If the key or phrase is real, move the funds to a new wallet with a new seed phrase. Treat the old one as disclosed."
+        ),
+        "kk": (
+            "🚨 Бұл жұмсау кілтіне немесе seed-фразаға ұқсайды. Оларды ешкімге жіберуге болмайды: ботқа да, адамдарға да. "
+            "Бот оларды сақтаған жоқ.\n"
+            "Егер кілт немесе фраза шынайы болса, қаражатты жаңа seed-фразасы бар жаңа әмиянға аударыңыз. Ескісін жария болды деп есептеңіз."
+        ),
+    },
+    "disconnect_usage": {
+        "ru": (
+            "/disconnect — удалить ключ просмотра с сервера. Счета и записи о доходах останутся.\n"
+            "/disconnect all — удалить ещё и все записи: счета, платежи, адреса и ссылку приватного режима."
+        ),
+        "en": (
+            "/disconnect — remove the viewing key from the server. Invoices and income records stay.\n"
+            "/disconnect all — also remove all records: invoices, payments, addresses and the private-mode link."
+        ),
+        "kk": (
+            "/disconnect — қарау кілтін серверден өшіру. Шоттар мен табыс жазбалары қалады.\n"
+            "/disconnect all — барлық жазбаларды да өшіру: шоттар, төлемдер, мекенжайлар және жеке режим сілтемесі."
+        ),
+    },
+    "disconnect_queued": {
+        "ru": "Кошелёк сейчас подключается. Удалю ключ, как только подключение закончится.",
+        "en": "The wallet is being connected right now. I will remove the key as soon as that finishes.",
+        "kk": "Әмиян қазір қосылып жатыр. Қосылу аяқталған бойда кілтті өшіремін.",
+    },
+    "disconnect_fail": {
+        "ru": "⚠️ Не удалось удалить кошелёк с ключом с сервера. Ключ всё ещё там, в базе ничего не изменено. Повторите /disconnect чуть позже или напишите оператору бота.",
+        "en": "⚠️ Could not remove the wallet with the key from the server. The key is still there and the database was not changed. Send /disconnect again a bit later or contact the bot operator.",
+        "kk": "⚠️ Кілті бар әмиянды серверден өшіру мүмкін болмады. Кілт әлі сонда, дерекқорда ештеңе өзгерген жоқ. /disconnect командасын сәл кейінірек қайталаңыз немесе бот операторына жазыңыз.",
+    },
+    "disconnect_nothing": {
+        "ru": "Ключа просмотра на сервере нет, удалять нечего. Счета и записи о доходах на месте. Удалить и их: /disconnect all",
+        "en": "There is no viewing key on the server, nothing to remove. Invoices and income records are in place. To remove them too: /disconnect all",
+        "kk": "Серверде қарау кілті жоқ, өшіретін ештеңе жоқ. Шоттар мен табыс жазбалары орнында. Оларды да өшіру: /disconnect all",
+    },
+    "disconnect_ok": {
+        "ru": "🗑 Кошелёк с ключом просмотра удалён с сервера. Сервер больше не следит за платежами по этому ключу.",
+        "en": "🗑 The wallet with the viewing key was removed from the server. The server no longer watches payments with that key.",
+        "kk": "🗑 Қарау кілті бар әмиян серверден өшірілді. Сервер енді осы кілтпен төлемдерді бақыламайды.",
+    },
+    "disconnect_closed": {
+        "ru": "\nЗакрыто неоплаченных счетов: {count}. Оплату по ним бот уже не увидит.",
+        "en": "\nUnpaid invoices closed: {count}. The bot will no longer see payments to them.",
+        "kk": "\nЖабылған төленбеген шоттар: {count}. Олар бойынша төлемді бот енді көрмейді.",
+    },
+    "disconnect_next": {
+        "ru": "\nЧтобы снова принимать платежи: /private или /connect.",
+        "en": "\nTo accept payments again: /private or /connect.",
+        "kk": "\nТөлемдерді қайта қабылдау үшін: /private немесе /connect.",
+    },
+    "disconnect_private_note": {
+        "ru": "\nПриватный режим работает как раньше: ссылка на страницу и адреса для счетов сохранены.",
+        "en": "\nPrivate mode works as before: the page link and the invoice addresses are kept.",
+        "kk": "\nЖеке режим бұрынғыдай жұмыс істейді: бет сілтемесі мен шоттарға арналған мекенжайлар сақталды.",
+    },
+    "disconnect_left": {
+        "ru": (
+            "\n\nЧто осталось:\n"
+            "• счета и записи о доходах в базе бота. Удалить их: /disconnect all\n"
+            "• ваши старые сообщения на серверах Telegram. Бот их удалить не может, очистите чат сами\n"
+            "• резервные копии оператора сервера, если он их делал, и следы на диске сервера, пока их не перезапишут"
+        ),
+        "en": (
+            "\n\nWhat remains:\n"
+            "• invoices and income records in the bot's database. To remove them: /disconnect all\n"
+            "• your old messages on Telegram's servers. The bot cannot delete them, clear the chat yourself\n"
+            "• the server operator's backups, if any were made, and traces on the server disk until they are overwritten"
+        ),
+        "kk": (
+            "\n\nНе қалды:\n"
+            "• бот дерекқорындағы шоттар мен табыс жазбалары. Оларды өшіру: /disconnect all\n"
+            "• Telegram серверлеріндегі ескі хабарламаларыңыз. Бот оларды өшіре алмайды, чатты өзіңіз тазалаңыз\n"
+            "• сервер операторының сақтық көшірмелері (егер жасалған болса) және сервер дискіндегі іздер, олардың үстінен жаңа дерек жазылғанша"
+        ),
+    },
+    "disconnect_all_wallet": {
+        "ru": "• кошелёк с ключом просмотра",
+        "en": "• the wallet with the viewing key",
+        "kk": "• қарау кілті бар әмиян",
+    },
+    "disconnect_all_no_wallet": {
+        "ru": "• ключа просмотра на сервере не было",
+        "en": "• there was no viewing key on the server",
+        "kk": "• серверде қарау кілті болған жоқ",
+    },
+    "disconnect_all_ok": {
+        "ru": (
+            "🗑 Удалено с сервера:\n"
+            "{wallet}\n"
+            "• счета: {invoices}, платежи: {payments}, адреса для счетов: {addresses}\n"
+            "• ссылка на страницу приватного режима, язык и режим\n\n"
+            "Бот не может удалить:\n"
+            "• вашу переписку на серверах Telegram. Очистите чат сами\n"
+            "• резервные копии оператора сервера, если он их делал, и следы на диске сервера, пока их не перезапишут\n"
+            "• ключ в вашем браузере. На странице приватного режима нажмите «Забыть ключ на этом устройстве» или очистите данные сайта в браузере"
+        ),
+        "en": (
+            "🗑 Removed from the server:\n"
+            "{wallet}\n"
+            "• invoices: {invoices}, payments: {payments}, invoice addresses: {addresses}\n"
+            "• the private-mode page link, language and mode\n\n"
+            "The bot cannot delete:\n"
+            "• your chat history on Telegram's servers. Clear the chat yourself\n"
+            "• the server operator's backups, if any were made, and traces on the server disk until they are overwritten\n"
+            "• the key in your browser. On the private-mode page press “Forget key on this device” or clear the site data in the browser"
+        ),
+        "kk": (
+            "🗑 Серверден өшірілді:\n"
+            "{wallet}\n"
+            "• шоттар: {invoices}, төлемдер: {payments}, шоттарға арналған мекенжайлар: {addresses}\n"
+            "• жеке режим бетінің сілтемесі, тіл және режим\n\n"
+            "Бот өшіре алмайды:\n"
+            "• Telegram серверлеріндегі хат алмасуыңызды. Чатты өзіңіз тазалаңыз\n"
+            "• сервер операторының сақтық көшірмелерін (егер жасалған болса) және сервер дискіндегі іздерді, олардың үстінен жаңа дерек жазылғанша\n"
+            "• браузеріңіздегі кілтті. Жеке режим бетінде «Осы құрылғыдағы кілтті ұмыту» батырмасын басыңыз немесе браузерде сайт деректерін тазалаңыз"
+        ),
+    },
+    "report_detection_note": {
+        "ru": "\nℹ️ Поступлений по курсу на момент обнаружения, а не на время блока: {count}. В файле они отмечены в колонке rate_basis.",
+        "en": "\nℹ️ Payments converted at the rate at detection rather than at block time: {count}. They are marked in the rate_basis column of the file.",
+        "kk": "\nℹ️ Блок уақытындағы емес, байқалған сәттегі бағаммен есептелген түсімдер: {count}. Файлда олар rate_basis бағанында белгіленген.",
+    },
 }
 
 KK: dict[str, str] = {
     "start": (
         "👋 <b>Zeelance</b> — фрилансерге арналған Zcash-тағы жасырын шоттар мен табыс есебі.\n\n"
-        "1. Әмиянды <b>қарау кілтімен</b> қосыңыз: /connect &lt;UFVK&gt;\n"
-        "   Бот кіріс төлемдерді көреді, бірақ ақшаны <b>жұмсай алмайды</b>.\n"
+        "1. Әмиянды <b>қарау кілтімен</b> қосыңыз. Бұл кілтпен кіріс төлемдер көрінеді, бірақ ақшаны жұмсау <b>мүмкін емес</b>.\n"
+        "   • /private (ұсынамыз): кілт браузеріңізде қалады. Төлемдерді бет ашық тұрғанда байқайды.\n"
+        "   • /connect: кілт бот операторының серверінде сақталады, төлемдерді бот өзі бақылайды. Кілтті серверден өшіру: /disconnect\n"
         "2. Теңгемен шот жазыңыз: <code>/invoice 15000 Кафеге логотип</code>\n"
         "3. Карточканы тапсырыс берушіге жіберіңіз — ол кез келген Zcash әмиянынан төлейді.\n"
         "4. Бот өзі «✅ Төленді» деп жазады.\n"
@@ -82,7 +377,9 @@ KK: dict[str, str] = {
     ),
     "help": (
         "<b>Командалар</b>\n"
-        "/connect &lt;UFVK&gt; [birthday] — әмиянды қарау кілтімен қосу\n"
+        "/private — жеке режим (ұсынамыз): қарау кілті браузеріңізде қалады\n"
+        "/connect &lt;UFVK&gt; [birthday] — әдеттегі режим: қарау кілті оператордың серверінде сақталады\n"
+        "/disconnect — кілтті серверден өшіру; /disconnect all — барлық жазбаларды да өшіру\n"
         "/invoice &lt;сома ₸&gt; &lt;сипаттама&gt; — жаңа шот\n"
         "/invoices — соңғы шоттар және олардың күйі\n"
         "/report [ЖЖЖЖ-АА] — айлық табыс (бухгалтерге CSV)\n"
@@ -92,12 +389,24 @@ KK: dict[str, str] = {
         "/lang — тіл"
     ),
     "lang_set": "Тіл: қазақша 🇰🇿",
-    "need_connect": "Алдымен әмиянды қосыңыз: /connect &lt;UFVK қарау кілті&gt;",
-    "connect_usage": "Жіберіңіз: <code>/connect uviewtest1…</code>\nҚарау кілтін (UFVK) әмиян баптауларынан экспорттауға болады. Ол төлемдерді тек <b>көруге</b> мүмкіндік береді.",
+    "need_connect": "Алдымен әмиянды қосыңыз.\n/private (ұсынамыз): қарау кілті браузеріңізде қалады.\n/connect: кілт оператордың серверінде сақталады.",
+    "connect_usage": (
+        "<b>Әдеттегі режим.</b> Қарау кілті бот операторының серверінде сақталады, төлемдерді бот өзі бақылайды. "
+        "Сервер операторы осы әмиянның барлық кіріс және шығыс төлемдерін көре алады. Қарау кілтімен ақша жұмсау мүмкін емес.\n\n"
+        "Бір хабарламамен жіберіңіз: <code>/connect uviewtest1…</code>\n"
+        "Қарау кілтін (UFVK) әмиян баптауларынан экспорттауға болады. Бот хабарламаңызды чаттан бірден өшіруге тырысады. "
+        "Кілтті серверден өшіру: /disconnect\n\n"
+        "Кілтті серверге бергіңіз келмей ме? Онда /private. Жұмсау кілттерін және seed-фразаны ешқашан жібермеңіз."
+    ),
     "connect_bad_key": "Бұл testnet қарау кілтіне ұқсамайды (<code>uviewtest1</code> деп басталуы керек). Жұмсау кілттерін және seed-фразаны <b>ешқашан</b> жібермеңіз.",
-    "connect_already": "Әмиян қосылып қойған ✅",
-    "connect_wait": "🔐 Кілт бар хабарлама чаттан өшірілді. Әмиянды қосып жатырмын, бір минутқа дейін…",
-    "connect_ok": "✅ Әмиян <b>тек қарау</b> режимінде қосылды.\nБот кіріс төлемдерді көреді, бірақ ақшаңызды жібере алмайды.\nЕнді шот жазыңыз: <code>/invoice 15000 Логотип</code>",
+    "connect_already": "Әмиян қосылып қойған ✅ Басқа кілтті қосу үшін алдымен осы кілтті өшіріңіз: /disconnect",
+    "connect_wait": "Әмиянды қосып жатырмын, бір минутқа дейін…",
+    "connect_ok": (
+        "✅ Әмиян <b>тек қарау</b> режимінде қосылды.\n"
+        "Қарау кілті оператордың серверінде сақталады. Бот кіріс төлемдерді көреді, бірақ ақшаңызды жібере алмайды. "
+        "Кілтті серверден өшіру: /disconnect\n"
+        "Енді шот жазыңыз: <code>/invoice 15000 Логотип</code>"
+    ),
     "connect_fail": "Әмиянды қосу мүмкін болмады: {err}",
     "invoice_usage": "Мысал: <code>/invoice 15000 Кафеге логотип</code> (алдымен теңгемен сома, содан кейін сипаттама)",
     "rate_fail": "ZEC/₸ бағамын алу мүмкін болмады, бір минуттан кейін қайталаңыз.",
@@ -146,11 +455,30 @@ KK: dict[str, str] = {
     ),
     "privacy": (
         "🔒 <b>Кім нені көреді</b>\n"
-        "• <b>Блокчейн:</b> жасырын аударым — сома да, жіберуші де, алушы да, жазба да көрінбейді.\n"
-        "• <b>Бот:</b> әмиянға кіріс төлемдер (сома, жазба, уақыт), шоттарыңыз және Telegram ID. Ақша жұмсай алмайды — онда тек қарау кілті бар.\n"
-        "• <b>Telegram:</b> ботпен хат алмасу, соның ішінде шот карточкалары.\n"
-        "• <b>zec.rocks сервері:</b> боттың IP мекенжайы мен синхрондау уақыты, бірақ төлемдеріңіз емес.\n"
-        "• <b>Тапсырыс беруші:</b> осы шоттың мекенжайы (әр шоттың өз мекенжайы бар), басқа төлемдеріңіз емес.\n"
+        "• <b>Блокчейн:</b> жасырын аударым. Сома да, жіберуші де, алушы да, жазба да көрінбейді.\n"
+        "• <b>Тапсырыс беруші:</b> өз шотының мекенжайын, сомасын және сипаттамасын. Әр шоттың өз мекенжайы бар, басқа төлемдеріңізді ол көрмейді.\n"
+        "• <b>Telegram:</b> ботпен бүкіл хат алмасуды: шоттарды, төлем туралы хабарламаларды, есептерді. "
+        "Әдеттегі режимде кілт бар хабарламаны да көреді: бот оны чаттан өшіруге тырысады, бірақ ол Telegram арқылы өтіп үлгерді. "
+        "Жеке режимде: бетке апаратын сілтемені. Сілтемеде кілт жоқ. "
+        "Оны кәдімгі браузерде ашыңыз: Telegram ішіндегі браузер нені көретінін біз тексерген жоқпыз.\n\n"
+        "<b>Әдеттегі режим (/connect)</b>\n"
+        "• <b>Бот операторының сервері</b> қарау кілтін әмиян файлдарында ашық мәтін күйінде сақтайды. "
+        "Бұл кілтпен әмиянның бүкіл тарихы көрінеді: кіріс және шығыс төлемдер, сомалар, жазбалар. "
+        "Онымен ақша жұмсау мүмкін емес. Кілтті серверден өшіру: /disconnect\n"
+        "• <b>Блоктар сервері (zec.rocks)</b> боттың IP мекенжайын, синхрондау уақытын және бот одан жүктейтін "
+        "әмияныңыздың транзакция нөмірлерін көреді. Сомаларды, мекенжайларды және жазбаларды көрмейді.\n\n"
+        "<b>Жеке режим (/private)</b>\n"
+        "• <b>Қарау кілті</b> браузеріңізде ашық мәтін күйінде сақталады. Серверге жіберілмейді.\n"
+        "• <b>Бот операторының сервері</b> шоттарыңызды және олар бойынша төлемдерді (транзакция нөмірі, сома, блок), "
+        "IP мекенжайыңызды және бет ашық тұрған уақытты көреді. Әмиянның басқа төлемдерін көрмейді.\n"
+        "• <b>Бетті оператордың сервері береді.</b> Бетті беретін тарап (оператор, серверді бұзған адам, сервер алдындағы прокси) "
+        "беттің кодын ауыстырып, кілтті алып қоя алады.\n"
+        "• <b>Бот өзі нені тексереді:</b> транзакция блокта бар, уақыт блоктан алынады, төлем растауларды күтеді. "
+        "Сома мен алушыны бот беттің айтуы бойынша қабылдайды.\n"
+        "• <b>Блоктар сервері (zec.rocks)</b> боттың IP мекенжайын және ол сұрайтын блок нөмірлерін көреді. Сіздің IP мекенжайыңызды көрмейді.\n"
+        "• <b>Сілтеме</b> бетті оны білетін кез келген адамға ашады. Сілтеме басқаларға түссе, /private жіберіңіз: "
+        "бот жаңасын береді, ескісі жұмысын тоқтатады.\n\n"
+        "Олардың ешқайсысы ақшаңызды жұмсай алмайды: қарау кілті бұған мүмкіндік бермейді.\n"
         "Теңгедегі баға — бағам бойынша қайта есептеу, теңгемен есеп айырысу емес."
     ),
 }

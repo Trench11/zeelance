@@ -4,4 +4,7 @@ services:
     env_file: .env
     volumes:
       - ./data:/data
+    ports:
+      # страница приватного режима: только на loopback, наружу — через свой HTTPS-прокси
+      - "127.0.0.1:8080:8080"
     restart: unless-stopped

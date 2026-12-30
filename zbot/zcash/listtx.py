@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 ZATOSHI_PER_ZEC = Decimal(100_000_000)
@@ -31,6 +32,8 @@ _VALUE = re.compile(r"^\s+Value:\s+(-?[\d.]+)\s+\w+(\s+\(Change\))?\s*$")
 _RECEIVED_BY = re.compile(r"^\s+Received by account:\s+([0-9a-f-]{36})")
 _TO = re.compile(r"^\s+To:\s+(\S+)\s*$")
 _MEMO = re.compile(r"^\s+Memo:\s+(.*)$")
+# Время блока, как его печатает devtool: `2026-12-17 9:04:23.0 +00:00:00`
+_BLOCK_TIME = re.compile(r"^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?(?: ([+-])(\d{2}):(\d{2})(?::\d{2})?)?$")
 
 
 @dataclass
@@ -50,6 +53,7 @@ class WalletTx:
     mined_height: int | None = None
     block_time: str | None = None
     status: str = "mined"  # mined | unmined | expired
+    mined_at: datetime | None = None  # время блока в UTC: по нему датируется доход
     outputs: list[TxOutput] = field(default_factory=list)
 
     def incoming(self) -> list[TxOutput]:
@@ -59,6 +63,19 @@ class WalletTx:
 
 def _to_zatoshi(text: str) -> int:
     return int((Decimal(text) * ZATOSHI_PER_ZEC).to_integral_value())
+
+
+def parse_block_time(text: str) -> datetime | None:
+    """Время блока из вывода devtool -> datetime в UTC; None, если формат незнаком."""
+    m = _BLOCK_TIME.match(text.strip())
+    if not m:
+        return None
+    try:
+        local = datetime(*(int(x) for x in m.groups()[:6]))
+    except ValueError:
+        return None
+    offset = timedelta(hours=int(m.group(8) or 0), minutes=int(m.group(9) or 0))
+    return (local - offset if m.group(7) != "-" else local + offset).replace(tzinfo=timezone.utc)
 
 
 def parse_memo(raw: str) -> str | None:
@@ -109,6 +126,7 @@ def parse_list_tx(text: str) -> list[WalletTx]:
         if m := _MINED.match(line):
             tx.mined_height = int(m.group(1))
             tx.block_time = m.group(2)
+            tx.mined_at = parse_block_time(m.group(2))
             tx.status = "mined"
         elif m := _UNMINED.match(line):
             tx.status = m.group(1).lower()

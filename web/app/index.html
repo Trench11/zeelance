@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#080e1c" media="(prefers-color-scheme: dark)">
+  <title>Zeelance</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <img class="logo" src="logo.png" alt="" width="40" height="40">
+      <div class="brand">
+        <span class="brand-name">Zeelance</span>
+        <span class="brand-sub"><span data-i18n="brand_sub"></span><span id="network" class="net" hidden></span></span>
+      </div>
+      <div class="langs" role="group" data-i18n-label="lang_label">
+        <button type="button" data-lang="ru" lang="ru">RU</button>
+        <button type="button" data-lang="kk" lang="kk">KK</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Открыли ссылку, которую сервер не принял: прежний сеанс остался -->
+      <p id="link-stale" class="banner warn" role="status" data-i18n="link_stale" hidden></p>
+
+      <section id="view-loading" class="center">
+        <p class="muted" data-i18n="loading"></p>
+      </section>
+
+      <!-- 1. Ссылки нет: объясняем, как её получить -->
+      <section id="view-intro" hidden>
+        <p id="forgot-done" class="banner ok" data-i18n="forgot_done" hidden></p>
+        <h1 data-i18n="intro_title"></h1>
+        <p class="lead" data-i18n="intro_text"></p>
+        <article class="card">
+          <h2 data-i18n="intro_how"></h2>
+          <ol class="steps">
+            <li data-i18n="intro_step1"></li>
+            <li data-i18n="intro_step2"></li>
+            <li data-i18n="intro_step3"></li>
+          </ol>
+        </article>
+      </section>
+
+      <section id="view-expired" hidden>
+        <h1 data-i18n="expired_title"></h1>
+        <p class="lead" data-i18n="expired_text"></p>
+        <p id="expired-key" class="hint" data-i18n="expired_key_kept" hidden></p>
+      </section>
+
+      <!-- Ссылка от другого аккаунта Telegram: без согласия сохранённый ключ не трогаем -->
+      <section id="view-switch" hidden>
+        <h1 data-i18n="switch_title"></h1>
+        <p class="lead" data-i18n="switch_text"></p>
+        <div class="actions">
+          <button id="switch-no" type="button" class="btn btn-primary" data-i18n="switch_no"></button>
+          <button id="switch-yes" type="button" class="btn btn-danger" data-i18n="switch_yes"></button>
+        </div>
+      </section>
+
+      <section id="view-offline" hidden>
+        <h1 data-i18n="offline_title"></h1>
+        <p class="lead" data-i18n="offline_text"></p>
+        <button id="retry" type="button" class="btn btn-primary" data-i18n="retry"></button>
+      </section>
+
+      <section id="view-unsupported" hidden>
+        <h1 data-i18n="unsupported_title"></h1>
+        <p class="lead" data-i18n="unsupported_text"></p>
+      </section>
+
+      <!-- 2. Ссылка есть, ключа нет -->
+      <section id="view-key" hidden>
+        <h1 data-i18n="key_title"></h1>
+        <p class="lead" id="key-text"></p>
+        <form id="key-form" class="card" novalidate>
+          <label for="key-input" data-i18n="key_label"></label>
+          <textarea id="key-input" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                    data-gramm="false" data-lpignore="true" aria-describedby="key-error"></textarea>
+          <p id="key-error" class="hint error" role="alert" hidden></p>
+          <button id="key-submit" type="submit" class="btn btn-primary" data-i18n="key_submit"></button>
+        </form>
+        <article class="card quiet">
+          <h2 data-i18n="stays_title"></h2>
+          <ul class="checks">
+            <li data-i18n="stays_1"></li>
+            <li data-i18n="stays_2"></li>
+            <li data-i18n="stays_3"></li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- 3. Подключено -->
+      <section id="view-main" hidden>
+        <div class="notice" role="note">
+          <span class="pulse" aria-hidden="true"></span>
+          <div>
+            <strong data-i18n="keep_open_title"></strong>
+            <p data-i18n="keep_open_text"></p>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 data-i18n="scan_title"></h2>
+            <span id="scan-chip" class="chip"></span>
+          </div>
+          <p class="figure-label" data-i18n="scan_label"></p>
+          <p class="figure"><span id="scan-height">—</span> <span id="scan-of" class="figure-of"></span></p>
+          <progress id="scan-bar" max="100" value="0"></progress>
+          <p id="scan-error" class="hint error" hidden></p>
+          <dl class="facts">
+            <div><dt data-i18n="last_check"></dt><dd id="last-check">—</dd></div>
+            <div><dt data-i18n="free_label"></dt><dd id="free-addresses">—</dd></div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <h2 data-i18n="inv_title"></h2>
+          <ul id="invoices" class="list"></ul>
+          <p id="invoices-empty" class="empty" data-i18n="inv_empty"></p>
+        </article>
+
+        <article class="card">
+          <h2 data-i18n="pay_title"></h2>
+          <ul id="payments" class="list"></ul>
+          <p id="payments-empty" class="empty" data-i18n="pay_empty"></p>
+        </article>
+
+        <article class="card quiet">
+          <p class="hint" data-i18n="forget_text"></p>
+          <button id="forget" type="button" class="btn btn-danger" data-i18n="forget_btn"></button>
+          <div id="forget-confirm" hidden>
+            <p class="confirm-text" data-i18n="forget_confirm"></p>
+            <div class="actions">
+              <button id="forget-yes" type="button" class="btn btn-danger-solid" data-i18n="forget_yes"></button>
+              <button id="forget-no" type="button" class="btn btn-ghost" data-i18n="forget_no"></button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+  <noscript><p class="noscript">Для работы страницы нужен JavaScript. / Бет жұмыс істеуі үшін JavaScript қажет. / This page needs JavaScript.</p></noscript>
+</body>
+</html>

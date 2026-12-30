@@ -1,0 +1,26 @@
+--- a/src/commands/wallet/enhance.rs
++++ b/src/commands/wallet/enhance.rs
+@@ -138,6 +138,15 @@
+                         }
+                     }
+                     TransactionDataRequest::TransactionsInvolvingAddress(tia) => {
++                        // Built without the `transparent-inputs` feature: the wallet's transparent
++                        // addresses are never sent to the server, so this request stays unanswered.
++                        #[cfg(not(feature = "transparent-inputs"))]
++                        {
++                            let _ = tia;
++                            info!("Skipping a transparent address request (no `transparent-inputs`)");
++                        }
++                        #[cfg(feature = "transparent-inputs")]
++                        {
+                         let address = tia.address().encode(&params);
+                         let request = service::TransparentAddressBlockFilter {
+                             address: address.clone(),
+@@ -166,6 +175,7 @@
+                             );
+                             decrypt_and_store_transaction(&params, &mut db_data, &tx, mined_height)?
+                         }
++                        }
+                     }
+                 }
+ 

@@ -1,0 +1,7 @@
+# Local-only inputs for the real-testnet checks: viewing key and expected values
+# exported from a local wallet. Never commit.
+.local/
+# Build output
+target/
+pkg/
+node_modules/
